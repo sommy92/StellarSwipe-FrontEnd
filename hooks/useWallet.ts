@@ -10,6 +10,8 @@ export interface WalletState {
   walletType: WalletType | null;
   error: string | null;
   connecting: boolean;
+  /** True until the persisted wallet has been read on the client. */
+  initializing: boolean;
 }
 
 const STORAGE_KEY = 'stellarswipe.wallet';
@@ -97,6 +99,7 @@ export function useWallet() {
     walletType: null,
     error: null,
     connecting: false,
+    initializing: true,
   });
 
   useEffect(() => {
@@ -108,7 +111,10 @@ export function useWallet() {
         walletType: persisted.walletType,
         error: null,
         connecting: false,
+        initializing: false,
       });
+    } else {
+      setState((prev) => ({ ...prev, initializing: false }));
     }
   }, []);
 
@@ -123,6 +129,7 @@ export function useWallet() {
         walletType,
         error: null,
         connecting: false,
+        initializing: false,
       });
       return publicKey;
     } catch (err) {
@@ -133,6 +140,7 @@ export function useWallet() {
         walletType: null,
         error: message,
         connecting: false,
+        initializing: false,
       });
       return null;
     }
@@ -146,6 +154,7 @@ export function useWallet() {
       walletType: null,
       error: null,
       connecting: false,
+      initializing: false,
     });
   }, []);
 
@@ -156,6 +165,8 @@ export function useWallet() {
   return {
     ...state,
     truncatedPublicKey: state.publicKey ? truncateKey(state.publicKey) : null,
+    /** True while the wallet is being restored or a connection is in flight. */
+    loading: state.initializing || state.connecting,
     connect,
     disconnect,
     clearError,

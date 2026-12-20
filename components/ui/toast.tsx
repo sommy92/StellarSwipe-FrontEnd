@@ -1,22 +1,35 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import { useToastStore, type ToastMessage } from "@/store/useToastStore";
 import { cn } from "@/lib/utils";
+
+const MAX_VISIBLE_TOASTS = 3;
+const DEFAULT_DURATION_MS = 5000;
 
 const toneStyles: Record<ToastMessage["tone"], string> = {
   success:
     "border-accent-success/30 bg-accent-success/10 text-foreground shadow-sm",
   error:
     "border-accent-danger/30  bg-accent-danger/10  text-foreground shadow-sm",
+  warning:
+    "border-accent-warning/30 bg-accent-warning/10 text-foreground shadow-sm",
   info: "border-accent-sky/30     bg-accent-sky/10     text-foreground shadow-sm",
 };
 
 const toneIcons: Record<ToastMessage["tone"], typeof CheckCircle2> = {
   success: CheckCircle2,
   error: AlertCircle,
+  warning: AlertTriangle,
   info: Info,
+};
+
+const toneProgressStyles: Record<ToastMessage["tone"], string> = {
+  success: "bg-accent-success",
+  error: "bg-accent-danger",
+  warning: "bg-accent-warning",
+  info: "bg-accent-sky",
 };
 
 /**
@@ -27,10 +40,16 @@ const toneIcons: Record<ToastMessage["tone"], typeof CheckCircle2> = {
  * top-right on larger viewports. Each toast is dismissed via its close button
  * or automatically after its configured `duration`.
  *
- * Three visual tones are supported:
+ * Four visual tones are supported:
  * - `success` — green, confirms a completed action (e.g. trade submitted)
  * - `error` — red, signals a failure (e.g. network error)
+ * - `warning` — yellow, flags a non-fatal issue (e.g. low balance)
  * - `info` — blue, communicates neutral information (e.g. demo mode active)
+ *
+ * At most three toasts are visible at once; additional toasts wait in the
+ * store queue until a visible slot frees up. Each toast auto-dismisses after
+ * its configured `duration` (5 seconds by default), visualised by a countdown
+ * progress bar that pauses while the toast is hovered or focused.
  *
  * Mount once in the app root (e.g. `app/layout.tsx`); do **not** nest
  * multiple instances.
@@ -61,24 +80,26 @@ export function ToastProvider() {
   const dismiss = useToastStore((state) => state.dismiss);
   const pause = useToastStore((state) => state.pause);
   const resume = useToastStore((state) => state.resume);
+  const visibleToasts = toasts.slice(0, MAX_VISIBLE_TOASTS);
 
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-toast mx-auto flex max-w-[min(92vw,420px)] flex-col items-center gap-3 px-4 sm:bottom-auto sm:top-4 sm:right-4 sm:left-auto sm:mx-0 sm:items-end"
+      className="pointer-events-none fixed bottom-4 right-4 z-toast flex w-[min(92vw,420px)] flex-col items-end gap-3"
     >
       <AnimatePresence initial={false} mode="popLayout">
-        {toasts.map((toast) => {
+        {visibleToasts.map((toast) => {
           const Icon = toneIcons[toast.tone];
           const ariaLive = toast.tone === "error" ? "assertive" : "polite";
+          const duration = toast.duration ?? DEFAULT_DURATION_MS;
 
           return (
             <motion.div
               key={toast.id}
               layout
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 16, scale: 0.98 }}
-              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-              exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 16, scale: 0.98 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, x: 48, scale: 0.98 }}
+              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, x: 0, scale: 1 }}
+              exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, x: 48, scale: 0.98 }}
               transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25, ease: "easeOut" }}
               role={toast.tone === "error" ? "alert" : "status"}
               aria-live={ariaLive}
@@ -140,6 +161,23 @@ export function ToastProvider() {
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="mt-3 h-1 w-full overflow-hidden rounded-full bg-foreground/10"
+              >
+                <motion.div
+                  key={`${toast.id}-progress`}
+                  className={cn("h-full w-full origin-left rounded-full", toneProgressStyles[toast.tone])}
+                  initial={prefersReducedMotion ? false : { scaleX: 1 }}
+                  animate={{ scaleX: 0 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { duration: duration / 1000, ease: "linear" }
+                  }
+                />
               </div>
             </motion.div>
           );

@@ -667,7 +667,7 @@
   .shadow-elevation-2 { box-shadow: var(--shadow-2); }
   .shadow-elevation-3 { box-shadow: var(--shadow-3); }
 
-  /* Shimmer sweep used by skeleton loading states (see #512) */
+  /* Shimmer sweep used by skeleton loading states (see #512, #1196) */
   @keyframes shimmer-sweep {
     from { background-position: -150% 0; }
     to   { background-position: 150% 0; }
@@ -675,6 +675,10 @@
   .skeleton-shimmer {
     position: relative;
     overflow: hidden;
+    /* Theme-aware base fill — resolves against the active light/dark tokens */
+    background-color: hsl(var(--surface-high));
+    --skeleton-shimmer-low: hsl(var(--foreground) / 0.05);
+    --skeleton-shimmer-high: hsl(var(--foreground) / 0.14);
   }
   .skeleton-shimmer::after {
     content: "";
@@ -683,8 +687,8 @@
     background-image: linear-gradient(
       90deg,
       transparent,
-      hsl(var(--foreground) / 0.06) 20%,
-      hsl(var(--foreground) / 0.14) 40%,
+      var(--skeleton-shimmer-low) 20%,
+      var(--skeleton-shimmer-high) 40%,
       transparent 60%
     );
     background-size: 200% 100%;
@@ -693,6 +697,61 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .skeleton-shimmer::after { animation: none; }
+  }
+
+  /* ── Toast notifications (#1197) ─────────────────────────────────── */
+  @keyframes toast-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes toast-slide-out {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+  }
+  .toast-enter {
+    animation: toast-slide-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .toast-exit {
+    animation: toast-slide-out 180ms ease-in forwards;
+  }
+
+  /* Countdown bar — shrinks from full width to zero over the toast lifetime */
+  @keyframes toast-countdown {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+  }
+  .toast-countdown-bar {
+    transform-origin: left center;
+    animation: toast-countdown var(--toast-duration, 5000ms) linear forwards;
+  }
+  [dir="rtl"] .toast-countdown-bar {
+    transform-origin: right center;
+  }
+  .toast-countdown-bar[data-paused="true"] {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast-enter,
+    .toast-exit {
+      animation: none;
+    }
+    .toast-countdown-bar {
+      animation: none;
+      transform: scaleX(1);
+    }
   }
 }
 

@@ -11,10 +11,10 @@ export function useWatchlistActions() {
   const hasWatchlist = useWatchlistStore((state) => state.hasWatchlist);
 
   const watchlistItem = useCallback(
-    (symbol: string) => {
+    (symbol: string, label?: string) => {
       addWatchlist(symbol);
       toast.success("Added to watchlist", {
-        description: `${symbol} added to your watchlist.`,
+        description: `${label ?? symbol} added to your watchlist.`,
         duration: 2500,
       });
     },
@@ -22,29 +22,30 @@ export function useWatchlistActions() {
   );
 
   const unwatchlist = useCallback(
-    (symbol: string, label: string) => {
+    (symbol: string, label?: string) => {
       removeWatchlist(symbol);
       toast.info("Removed from watchlist", {
-        description: `${label} was removed from your watchlist.`,
+        description: `${label ?? symbol} was removed from your watchlist.`,
         duration: 2500,
         action: {
           label: "Undo",
           onClick: () => {
-            toggleWatchlist(symbol);
+            addWatchlist(symbol);
           },
         },
       });
     },
-    [removeWatchlist]
+    [removeWatchlist, addWatchlist]
   );
 
   const toggleWatchlistWithUndo = useCallback(
-    (symbol: string, label: string) => {
+    (symbol: string, label?: string) => {
       if (hasWatchlist(symbol)) {
-        return unwatchlist(symbol, label);
+        unwatchlist(symbol, label);
+        return false;
       }
-      watchlistItem(symbol);
-      return null;
+      watchlistItem(symbol, label);
+      return true;
     },
     [watchlistItem, unwatchlist, hasWatchlist]
   );
@@ -52,8 +53,7 @@ export function useWatchlistActions() {
   return {
     addWatchlist: watchlistItem,
     removeWatchlist: unwatchlist,
-    toggleWatchlist: (symbol: string, label: string) =>
-      toggleWatchlistWithUndo(symbol, label),
+    toggleWatchlist: toggleWatchlistWithUndo,
     hasWatchlist,
   };
 }

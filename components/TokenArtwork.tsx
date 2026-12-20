@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { useWatchlist } from "@/hooks/useWatchlist";
 
 interface TokenArtworkProps {
   /** Remote image URL for the token logo/artwork. */
@@ -107,6 +110,64 @@ export function TokenArtwork({
         </span>
       )}
     </span>
+  );
+}
+
+interface WatchlistStarButtonProps {
+  /** Base token symbol of the pair (e.g. "XLM"). */
+  base: string;
+  /** Quote token symbol of the pair (e.g. "USDC"). */
+  quote: string;
+  /** Additional classes forwarded to the button. */
+  className?: string;
+  /** Pixel size of the star icon. Defaults to 16. */
+  iconSize?: number;
+}
+
+/**
+ * WatchlistStarButton — #1198 star toggle for token pairs.
+ *
+ * Toggles the pair in the persistent localStorage watchlist. Stops click
+ * propagation so it can be dropped inside clickable token pair rows.
+ */
+export function WatchlistStarButton({
+  base,
+  quote,
+  className,
+  iconSize = 16,
+}: WatchlistStarButtonProps) {
+  const { isFavorite, toggleFavorite } = useWatchlist();
+  const active = isFavorite(base, quote);
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={
+        active
+          ? `Remove ${base}/${quote} from watchlist`
+          : `Add ${base}/${quote} to watchlist`
+      }
+      aria-pressed={active}
+      title={active ? "Remove from watchlist" : "Add to watchlist"}
+      className={cn(
+        "h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:text-amber-400",
+        active && "text-amber-400 hover:text-amber-400",
+        className
+      )}
+      onClick={(event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        toggleFavorite(base, quote);
+      }}
+    >
+      <Star
+        size={iconSize}
+        className={cn("transition-colors", active && "fill-current")}
+        aria-hidden="true"
+      />
+    </Button>
   );
 }
 

@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import LiquidityPositionSummaryCard from "@/components/LiquidityPositionSummaryCard";
+import { useLiquidityPositions } from "@/hooks/useLiquidityPositions";
+import { useToast } from "@/components/ToastProvider";
 
 interface PoolReserves {
   tokenA: number;
@@ -26,8 +29,6 @@ const USER: UserPosition = {
   lpBalance: 4400,
 };
 
-type Toast = { id: number; kind: "success" | "error"; message: string };
-
 type PendingTx =
   | { type: "deposit"; amountA: number; amountB: number; lpMinted: number }
   | { type: "withdraw"; lpBurned: number; amountA: number; amountB: number };
@@ -43,7 +44,8 @@ export default function LiquidityPage() {
   const [amountB, setAmountB] = useState("");
   const [lpAmount, setLpAmount] = useState("");
   const [pending, setPending] = useState<PendingTx | null>(null);
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const { pushToast } = useToast();
+  const { positions, isLoading, refresh } = useLiquidityPositions();
 
   const ratio = POOL.tokenB / POOL.tokenA;
   const sharePercent = POOL.totalLpSupply > 0 ? (USER.lpBalance / POOL.totalLpSupply) * 100 : 0;
@@ -62,13 +64,13 @@ export default function LiquidityPage() {
   const withdrawA = POOL.totalLpSupply > 0 ? (parsedLp / POOL.totalLpSupply) * POOL.tokenA : 0;
   const withdrawB = POOL.totalLpSupply > 0 ? (parsedLp / POOL.totalLpSupply) * POOL.tokenB : 0;
 
-  function pushToast(kind: Toast["kind"], message: string) {
-    const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, kind, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
-  }
+  const handleAddMore = useCallback(() => {
+    setTab("deposit");
+  }, []);
+
+  const handleWithdrawPosition = useCallback(() => {
+    setTab("withdraw");
+  }, []);
 
   function handleAmountAChange(value: string) {
     setAmountA(value);
@@ -119,6 +121,7 @@ export default function LiquidityPage() {
         );
         setLpAmount("");
       }
+      refresh();
     } catch {
       pushToast("error", "Transaction failed. Please try again.");
     } finally {
@@ -144,6 +147,13 @@ export default function LiquidityPage() {
           </div>
         </div>
       </div>
+
+      <LiquidityPositionSummaryCard
+        positions={positions}
+        isLoading={isLoading}
+        onWithdraw={handleWithdrawPosition}
+        onAddMore={handleAddMore}
+      />
 
       <div className="mb-4 flex gap-2">
         <button
@@ -281,18 +291,6 @@ export default function LiquidityPage() {
         </div>
       )}
 
-      <div className="fixed bottom-4 right-4 z-50 space-y-2">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`rounded-md px-4 py-2 text-sm text-white shadow ${
-              toast.kind === "success" ? "bg-green-600" : "bg-red-600"
-            }`}
-          >
-            {toast.message}
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

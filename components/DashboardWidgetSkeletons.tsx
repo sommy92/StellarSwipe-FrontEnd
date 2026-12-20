@@ -3,6 +3,8 @@
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+const shimmer = "skeleton-shimmer";
+
 /**
  * Skeleton placeholders for dashboard widgets, sized to match each widget's
  * real layout so content doesn't shift when data arrives.
@@ -11,7 +13,7 @@ import { cn } from "@/lib/utils";
 export function PortfolioSummaryCardsSkeleton() {
   return (
     <Card
-      className="w-full animate-pulse"
+      className={cn("w-full", shimmer)}
       role="status"
       aria-label="Loading portfolio snapshot"
     >
@@ -38,7 +40,7 @@ export function PortfolioSummaryCardsSkeleton() {
 export function PnLWidgetSkeleton() {
   return (
     <Card
-      className="w-full animate-pulse"
+      className={cn("w-full", shimmer)}
       role="status"
       aria-label="Loading P&L overview"
     >
@@ -77,7 +79,7 @@ export function PortfolioAllocationChartSkeleton({
 }) {
   return (
     <Card
-      className={cn("w-full animate-pulse", className)}
+      className={cn("w-full", shimmer, className)}
       role="status"
       aria-label="Loading portfolio allocation"
     >
@@ -115,7 +117,7 @@ export function PortfolioPerformanceBenchmarkChartSkeleton({
 }) {
   return (
     <Card
-      className={cn("w-full animate-pulse", className)}
+      className={cn("w-full", shimmer, className)}
       role="status"
       aria-label="Loading portfolio performance"
     >
@@ -135,6 +137,84 @@ export function PortfolioPerformanceBenchmarkChartSkeleton({
               <div key={i} className="space-y-1.5">
                 <div className="h-3 w-20 rounded bg-surface-high" />
                 <div className="h-4 w-14 rounded bg-surface-high" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </div>
+    </Card>
+  );
+}
+
+export function AnalyticsStatsSkeleton({
+  count = 4,
+  className,
+}: {
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4",
+        className
+      )}
+      role="status"
+      aria-label="Loading analytics stats"
+    >
+      <span className="sr-only">Loading analytics stats…</span>
+      {Array.from({ length: count }).map((_, i) => (
+        <Card key={i} className={cn("w-full", shimmer)} aria-hidden="true">
+          <CardContent className="p-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="h-3 w-24 rounded bg-surface-high" />
+              <div className="h-8 w-8 rounded-full bg-surface-high" />
+            </div>
+            <div className="h-7 w-28 rounded bg-surface-high" />
+            <div className="h-3 w-16 rounded bg-surface-high" />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+export function TransactionHistorySkeleton({
+  rows = 6,
+  className,
+}: {
+  rows?: number;
+  className?: string;
+}) {
+  return (
+    <Card
+      className={cn("w-full", shimmer, className)}
+      role="status"
+      aria-label="Loading transaction history"
+    >
+      <span className="sr-only">Loading transaction history…</span>
+      <div aria-hidden="true">
+        <CardHeader>
+          <div className="h-5 w-40 rounded bg-surface-high" />
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="divide-y divide-border">
+            {Array.from({ length: rows }).map((_, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between gap-4 px-4 py-3"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-full bg-surface-high" />
+                  <div className="space-y-1.5">
+                    <div className="h-3 w-28 rounded bg-surface-high" />
+                    <div className="h-3 w-20 rounded bg-surface-high" />
+                  </div>
+                </div>
+                <div className="space-y-1.5 text-right">
+                  <div className="h-3 w-20 rounded bg-surface-high" />
+                  <div className="h-3 w-14 rounded bg-surface-high" />
+                </div>
               </div>
             ))}
           </div>

@@ -72,6 +72,33 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
+
+      // ── Skeleton shimmer & toast motion ────────────────────────
+      keyframes: {
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
+        },
+        "toast-slide-in": {
+          "0%": { transform: "translateX(100%)", opacity: "0" },
+          "100%": { transform: "translateX(0)", opacity: "1" },
+        },
+        "toast-slide-out": {
+          "0%": { transform: "translateX(0)", opacity: "1" },
+          "100%": { transform: "translateX(100%)", opacity: "0" },
+        },
+        "toast-countdown": {
+          "0%": { transform: "scaleX(1)" },
+          "100%": { transform: "scaleX(0)" },
+        },
+      },
+
+      animation: {
+        shimmer: "shimmer 1.6s ease-in-out infinite",
+        "toast-in": "toast-slide-in 0.25s ease-out both",
+        "toast-out": "toast-slide-out 0.2s ease-in both",
+        "toast-countdown": "toast-countdown 5s linear forwards",
+      },
     },
   },
   plugins: [],

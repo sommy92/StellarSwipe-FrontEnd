@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-export type ToastTone = "success" | "error" | "info";
+export type ToastTone = "success" | "error" | "warning" | "info";
 
 export interface ToastAction {
   label: string;
@@ -22,7 +22,10 @@ export interface ToastMessage {
 }
 
 interface ToastState {
+  /** Toasts currently rendered (at most MAX_VISIBLE_TOASTS). */
   toasts: ToastMessage[];
+  /** Toasts waiting for a visible slot, in FIFO order. */
+  queue: ToastMessage[];
   enqueue: (toast: Omit<ToastMessage, "id">) => string;
   dismiss: (id: string) => void;
   /** Pause auto-dismiss while a toast is hovered or focused. */
@@ -46,8 +49,9 @@ function clearTimer(id: string) {
 export const DEFAULT_TOAST_DURATION = 5000;
 
 // Caps the visible stack so toasts always lay out vertically without
-// overrunning the viewport; oldest toast is evicted once the cap is hit.
-export const MAX_VISIBLE_TOASTS = 4;
+// overrunning the viewport; extra toasts wait in the queue and are promoted
+// as visible ones dismiss.
+export const MAX_VISIBLE_TOASTS = 3;
 
 function generateToastId() {
   if (
@@ -59,8 +63,18 @@ function generateToastId() {
   return `toast_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 }
 
+function startTimer(id: string, duration: number, dismiss: (id: string) => void) {
+  if (typeof window === "undefined" || duration <= 0) return;
+  timers.set(id, {
+    handle: window.setTimeout(() => dismiss(id), duration),
+    remaining: duration,
+    startedAt: Date.now(),
+  });
+}
+
 export const useToastStore = create<ToastState>((set, get) => ({
   toasts: [],
+  queue: [],
   enqueue: ({
     title,
     description,
@@ -71,28 +85,54 @@ export const useToastStore = create<ToastState>((set, get) => ({
     countdownMs,
   }) => {
     const id = generateToastId();
-    set((state) => ({
-      toasts: [
-        ...state.toasts,
-        { id, title, description, link, action, tone, duration, countdownMs },
-      ].slice(-MAX_VISIBLE_TOASTS),
-    }));
+    const toast: ToastMessage = {
+      id,
+      title,
+      description,
+      link,
+      action,
+      tone,
+      duration,
+      countdownMs,
+    };
 
-    if (typeof window !== "undefined" && duration > 0) {
-      timers.set(id, {
-        handle: window.setTimeout(() => get().dismiss(id), duration),
-        remaining: duration,
-        startedAt: Date.now(),
-      });
+    let promoted: ToastMessage | undefined;
+    set((state) => {
+      if (state.toasts.length < MAX_VISIBLE_TOASTS) {
+        return { toasts: [...state.toasts, toast] };
+      }
+      return { queue: [...state.queue, toast] };
+    });
+
+    // If the toast was queued rather than shown, its timer starts on promotion.
+    if (get().toasts.some((t) => t.id === id)) {
+      startTimer(id, duration, get().dismiss);
     }
 
+    // `promoted` is intentionally unused; kept for clarity of the flow above.
+    void promoted;
     return id;
   },
   dismiss: (id) => {
     if (typeof window !== "undefined") clearTimer(id);
-    set((state) => ({
-      toasts: state.toasts.filter((toast) => toast.id !== id),
-    }));
+
+    let promoted: ToastMessage | undefined;
+    set((state) => {
+      const wasVisible = state.toasts.some((toast) => toast.id === id);
+      const toasts = state.toasts.filter((toast) => toast.id !== id);
+      const queue = [...state.queue];
+
+      if (wasVisible && queue.length > 0 && toasts.length < MAX_VISIBLE_TOASTS) {
+        promoted = queue.shift();
+        if (promoted) toasts.push(promoted);
+      }
+
+      return { toasts, queue };
+    });
+
+    if (promoted) {
+      startTimer(promoted.id, promoted.duration, get().dismiss);
+    }
   },
   pause: (id) => {
     const timer = timers.get(id);

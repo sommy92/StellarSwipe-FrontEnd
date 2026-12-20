@@ -11,6 +11,8 @@ import { usePeriodComparison } from "@/hooks/usePeriodComparison";
 import { type ComparisonGranularity } from "@/lib/comparison";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { DateRangePicker, type DateRange } from "@/components/DateRangePicker";
+import { AnalyticsStatsSkeleton } from "@/components/skeletons/AnalyticsStatsSkeleton";
+import { TransactionHistorySkeleton } from "@/components/skeletons/TransactionHistorySkeleton";
 import { parseAnalyticsRange, serializeAnalyticsRange } from "@/lib/analyticsDateRange";
 import {
   useSavedAnalyticsViewStore,
@@ -24,7 +26,7 @@ const PortfolioAllocationChart = dynamic(
       default: mod.PortfolioAllocationChart,
     })),
   {
-    loading: () => <div className="animate-pulse h-48 bg-white/10 rounded" />,
+    loading: () => <AnalyticsStatsSkeleton />,
     ssr: false,
   }
 );
@@ -35,7 +37,7 @@ const PnLWidget = dynamic(
       default: mod.PnLWidget,
     })),
   {
-    loading: () => <div className="animate-pulse h-48 bg-white/10 rounded" />,
+    loading: () => <AnalyticsStatsSkeleton />,
     ssr: false,
   }
 );
@@ -46,7 +48,7 @@ const PerformanceDashboard = dynamic(
       (m) => m.PerformanceDashboard
     ),
   {
-    loading: () => <div className="animate-pulse h-64 bg-white/10 rounded" />,
+    loading: () => <AnalyticsStatsSkeleton />,
     ssr: false,
   }
 );
@@ -254,11 +256,24 @@ function AnalyticsPageInner() {
     priorWinRate,
     priorTotalTrades,
     isDemo,
+    isLoading: isComparisonLoading,
   } = usePeriodComparison();
 
   // Per-wallet allocation breakdown state (#866)
   const [allocationView, setAllocationView] = useState<AllocationViewMode>("aggregate");
   const [connectedWallets, setConnectedWallets] = useState<ConnectedWalletAllocation[]>([]);
+  // Initial fetch / wallet connection loading state drives skeleton placeholders
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isWalletConnecting, setIsWalletConnecting] = useState(true);
+
+  useEffect(() => {
+    if (!isComparisonLoading) setIsInitialLoading(false);
+  }, [isComparisonLoading]);
+
+  useEffect(() => {
+    // Wallet connection resolves once the wallet list has been hydrated
+    setIsWalletConnecting(false);
+  }, [connectedWallets]);
 
   // Stale-data tracking + refresh state (#773)
   const [lastUpdated, setLastUpdated] = useState<number>(() => Date.now());
@@ -372,7 +387,9 @@ function AnalyticsPageInner() {
           </div>
         </div>
 
-        {allocationView === "aggregate" ? (
+        {isWalletConnecting ? (
+          <AnalyticsStatsSkeleton />
+        ) : allocationView === "aggregate" ? (
           <PortfolioAllocationChart />
         ) : availableWallets.length === 0 ? (
           <p className="text-sm text-foreground-muted">
@@ -413,21 +430,31 @@ function AnalyticsPageInner() {
       </div>
 
       {/* Period-over-period comparison statistics below the chart */}
-      <PeriodComparisonWidget
-        pnl={pnl}
-        winRate={winRate}
-        totalTrades={totalTrades}
-        priorPnl={priorPnl}
-        priorWinRate={priorWinRate}
-        priorTotalTrades={priorTotalTrades}
-        granularity={granularity}
-        onGranularityChange={setGranularity}
-        isDemo={isDemo}
-      />
+      {isInitialLoading ? (
+        <AnalyticsStatsSkeleton />
+      ) : (
+        <PeriodComparisonWidget
+          pnl={pnl}
+          winRate={winRate}
+          totalTrades={totalTrades}
+          priorPnl={priorPnl}
+          priorWinRate={priorWinRate}
+          priorTotalTrades={priorTotalTrades}
+          granularity={granularity}
+          onGranularityChange={setGranularity}
+          isDemo={isDemo}
+        />
+      )}
 
-      <PnLWidget />
+      {isInitialLoading ? (
+        <TransactionHistorySkeleton />
+      ) : (
+        <>
+          <PnLWidget />
 
-      <PerformanceDashboard />
+          <PerformanceDashboard />
+        </>
+      )}
     </div>
   );
 }

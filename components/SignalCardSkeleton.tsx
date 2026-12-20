@@ -28,7 +28,7 @@ export function SignalCardSkeleton({
   return (
     <div
       className={cn(
-        "skeleton-shimmer rounded-3xl border border-white/10 bg-slate-900/80",
+        "skeleton-shimmer rounded-3xl border border-border bg-card/80",
         density === "compact" ? "p-2 sm:p-3 mb-2" : "p-4 sm:p-6 mb-4",
         className
       )}
@@ -71,7 +71,7 @@ export function SignalCardSkeleton({
         </div>
 
         {/* live delta box */}
-        <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-3 rounded-2xl border border-border bg-muted/40 p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto]">
           <div className="space-y-1">
             <div className="h-4 w-16 rounded bg-surface-high" />
             <div className="h-8 w-28 rounded-full bg-surface-high" />

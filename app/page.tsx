@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { TradeSkeleton, PoolListSkeleton } from "@/components/skeletons";
+import { useWatchlist } from "@/hooks/useWatchlist";
 
 interface ForumPost {
   id: string;
@@ -60,6 +62,80 @@ export default function Page() {
   const [newTitle, setNewTitle] = useState("");
   const [newBody, setNewBody] = useState("");
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [isLoading, setIsLoading] = useState(true);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);
+  const [activePair, setActivePair] = useState("XLM/USDC");
+  const { isFavorite, toggleFavorite } = useWatchlist();
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 600);
+    return () => clearTimeout(timer);
+  }, []);
+
+  function connectWallet() {
+    setIsConnecting(true);
+    setTimeout(() => {
+      setIsConnecting(false);
+      setIsConnected(true);
+    }, 800);
+  }
+======>>> REPLACE
+
+<<<<<<< SEARCH
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search posts..."
+        className="mb-6 w-full rounded border p-2"
+      />
+=======
+      <section className="mb-6 rounded border p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="font-semibold">Swap</h2>
+          <button
+            onClick={() => toggleFavorite(activePair)}
+            aria-label={
+              isFavorite(activePair)
+                ? `Remove ${activePair} from watchlist`
+                : `Add ${activePair} to watchlist`
+            }
+            aria-pressed={isFavorite(activePair)}
+            className="rounded border px-2 py-1 text-sm"
+          >
+            {isFavorite(activePair) ? "★" : "☆"}
+          </button>
+        </div>
+        {isLoading || isConnecting ? (
+          <TradeSkeleton />
+        ) : (
+          <div className="space-y-2">
+            <p className="text-sm text-gray-600">Active pair: {activePair}</p>
+            {!isConnected && (
+              <button
+                onClick={connectWallet}
+                className="rounded bg-blue-600 px-4 py-2 text-sm text-white"
+              >
+                Connect wallet
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="mb-6">
+        <h2 className="mb-2 font-semibold">Pools</h2>
+        {isLoading ? <PoolListSkeleton rows={3} /> : null}
+      </section>
+
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search posts..."
+        className="mb-6 w-full rounded border p-2"
+      />
 
   const visiblePosts = useMemo(() => {
     const q = query.trim().toLowerCase();
